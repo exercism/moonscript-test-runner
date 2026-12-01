@@ -5,6 +5,8 @@ ENV LUA_CHECKSUM="57ccc32bbbd005cab75bcc52444052535af691789dba2b9016d5c50640d68b
 ENV LUAROCKS_VER="3.13.0"
 ENV LUAROCKS_GPG_KEY="3FD8F43C2BB3C478"
 
+ENV MOONSCRIPT_VERSION="0.7.0"
+
 RUN apt-get update && \
     apt-get install --yes --no-install-recommends build-essential ca-certificates curl gcc git gnupg make unzip && \
     rm -rf /var/lib/apt/lists/* && \
@@ -34,7 +36,7 @@ RUN curl -R -O -L https://luarocks.org/releases/luarocks-${LUAROCKS_VER}.tar.gz 
 
 RUN luarocks install busted
 RUN luarocks install alt-getopt
-RUN luarocks install moonscript
+RUN luarocks install moonscript ${MOONSCRIPT_VERSION}
 RUN luarocks install date
 RUN luarocks install lua-tz
 RUN luarocks install luatz
