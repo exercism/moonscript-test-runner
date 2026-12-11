@@ -1,11 +1,11 @@
 FROM ubuntu:26.04@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db AS builder
 
-ENV LUA_VER="5.5.0"
-ENV LUA_CHECKSUM="57ccc32bbbd005cab75bcc52444052535af691789dba2b9016d5c50640d68b3d"
+ENV LUA_VER="5.5.1"
+ENV LUA_CHECKSUM="1c4b4068d67061f2a2231ad2b5422e77acea1487ea9890f6320af614f4373dce"
 ENV LUAROCKS_VER="3.13.0"
 ENV LUAROCKS_GPG_KEY="3FD8F43C2BB3C478"
 
-ENV MOONSCRIPT_VERSION="0.7.0"
+ENV MOONSCRIPT_VERSION="0.8.0"
 
 RUN apt-get update && \
     apt-get install --yes --no-install-recommends build-essential ca-certificates curl gcc git gnupg make unzip && \
