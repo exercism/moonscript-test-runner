@@ -1,6 +1,7 @@
 #! /usr/bin/env moon
 
--- Implements test-runner interface version 2
+-- Implements the test-runner interface
+VERSION = 3
 
 require 'moonscript'
 lfs = require 'lfs'
@@ -121,12 +122,22 @@ run_tests = (slug, dir) ->
 
 
 -- -----------------------------------------------------------
+-- In concept exercises, the tests for a task are grouped in a block like
+-- `describe '1. Task title', ->`. Use the innermost such group.
+find_task_id = (sections) ->
+  for i = #sections, 1, -1
+    id = sections[i]\match '^(%d+)%.%s'
+    return tonumber id if id
+
+
+-- -----------------------------------------------------------
 get_test_bodies = (slug, dir) ->
   ok, err = lfs.chdir dir
   assert ok, "get_test_bodies: cannot change to directory #{dir}: #{err}"
 
   order = {}
   bodies = {}
+  task_ids = {}
 
   test_file = "#{slug\gsub('-', '_')}_spec.moon"
   return unless file_exists test_file -- let `busted` handle the error messaging
@@ -174,21 +185,22 @@ get_test_bodies = (slug, dir) ->
       sections = {table.unpack sections, 1, group_indent_level}  -- discard any deeper indents
       test_name = table.concat(sections, ' ') .. ' ' .. name
       table.insert order, test_name
+      task_ids[test_name] = find_task_id sections
       in_test = true
 
   fh\close!
   if test_name
     bodies[test_name] = table.concat test_body, '\n'
-  -- p {:order, :bodies}
-  order, bodies
+  -- p {:order, :bodies, :task_ids}
+  order, bodies, task_ids
 
 
 -- -----------------------------------------------------------
-write_results = (slug, test_results, names, bodies, dir) ->
+write_results = (slug, test_results, names, bodies, task_ids, dir) ->
   ok, err = lfs.chdir dir
   assert ok, "write_results: cannot change to directory #{dir}: #{err}"
   
-  results = version: 2, status: nil, tests: {}
+  results = version: VERSION, status: nil, tests: {}
 
   if test_results.status
     -- this was an error result
@@ -206,6 +218,7 @@ write_results = (slug, test_results, names, bodies, dir) ->
 
       status = 'fail' if test.status != 'pass'
       test.test_code = bodies[name]
+      test.task_id = task_ids[name]
       table.insert results.tests, test
     results.status = status
 
@@ -228,11 +241,11 @@ main = (args) ->
 
   print "#{slug}: testing ..."
 
-  test_names_ordered, test_code = get_test_bodies slug, src_dir
+  test_names_ordered, test_code, task_ids = get_test_bodies slug, src_dir
 
   test_results = run_tests slug, src_dir
 
-  write_results slug, test_results, test_names_ordered, test_code, dest_dir
+  write_results slug, test_results, test_names_ordered, test_code, task_ids, dest_dir
 
   print "#{slug}: ... done"
 
