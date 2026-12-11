@@ -1,1 +1,1 @@
-{"tests":[{"test_code":"    assert.are.equal 1414872000, utc_time!","status":"pass","name":"one test: test time in UTC"}],"status":"pass","version":3}
+{"tests":[{"test_code":"    assert.are.equal 1414872000, utc_time!","status":"pass","name":"one test: test time in UTC"}],"version":3,"status":"pass"}
