@@ -46,6 +46,29 @@ validate = (args) ->
 
 
 -- -----------------------------------------------------------
+SCRIPT_DIR = realpath((arg[0])\match('^(.*)/[^/]*$') or '.')
+
+MAX_OUTPUT = 500
+TRUNCATED_NOTE = "\nOutput was truncated. Please limit to #{MAX_OUTPUT} chars."
+
+-- Read the per-test output written by capture_output.lua.
+-- Returns a table of full test name -> (possibly truncated) output.
+read_captured = (path) ->
+  fh = io.open path, 'r'
+  return {} unless fh
+  content = fh\read 'a'
+  fh\close!
+  os.remove path
+  data = json.decode content
+  return {} unless type(data) == 'table'
+  for name, text in pairs data
+    if #text > MAX_OUTPUT
+      -- keep the total (text plus note) within MAX_OUTPUT
+      data[name] = text\sub(1, MAX_OUTPUT - #TRUNCATED_NOTE) .. TRUNCATED_NOTE
+  data
+
+
+-- -----------------------------------------------------------
 run_tests = (slug, dir) ->
   ok, err = lfs.chdir dir
   assert ok, "run_tests: cannot change to directory #{dir}: #{err}"
@@ -55,10 +78,13 @@ run_tests = (slug, dir) ->
   ok, result_type, status = os.execute cmd
   assert ok, "run_tests: failed to unskip tests with command #{cmd}: #{result_type} #{status}"
 
-  -- launch `busted`
-  fh = io.popen 'busted -o json', 'r'
+  -- launch `busted`, capturing what the student's code prints
+  capture_file = os.tmpname!
+  helper = "#{SCRIPT_DIR}/capture_output.lua"
+  fh = io.popen "CAPTURE_FILE='#{capture_file}' busted -o json --helper='#{helper}'", 'r'
   json_output = fh\read 'a'
   ok, exit_type, exit_status = fh\close!
+  outputs = read_captured capture_file
 
   if exit_type == 'signal'
     return {
@@ -101,6 +127,7 @@ run_tests = (slug, dir) ->
     results[test.name] = {
       status: 'pass',
       name: test.name,
+      output: outputs[test.name],
     }
 
   for test in *data.failures
@@ -108,6 +135,7 @@ run_tests = (slug, dir) ->
       status: 'fail',
       name: test.name,
       message: test.trace.message,
+      output: outputs[test.name],
     }
 
   for test in *data.errors
@@ -115,6 +143,7 @@ run_tests = (slug, dir) ->
       status: 'error',
       name: test.name,
       message: test.trace.message,
+      output: outputs[test.name],
     }
   
   -- p results
