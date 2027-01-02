@@ -1,7 +1,7 @@
 #! /usr/bin/env moon
 
 -- Implements the test-runner interface
-VERSION = 3
+FEATURES = tests: {"results_per_test", "task_ids"}
 
 require 'moonscript'
 lfs = require 'lfs'
@@ -229,7 +229,7 @@ write_results = (slug, test_results, names, bodies, task_ids, dir) ->
   ok, err = lfs.chdir dir
   assert ok, "write_results: cannot change to directory #{dir}: #{err}"
   
-  results = version: VERSION, status: nil, tests: {}
+  results = features: FEATURES, status: nil, tests: {}
 
   if test_results.status
     -- this was an error result
